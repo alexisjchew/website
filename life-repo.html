@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>life.log</title>
+<style>
+  :root {
+    --bg: #fff;
+    --ink: #111;
+    --red: #d42b1e;
+    --muted: #888;
+    --rule: #ddd;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 15px; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Times New Roman', Times, serif;
+    min-height: 100vh;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* ── TICKER ── */
+  .ticker {
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ticker-inner {
+    display: inline-block;
+    animation: ticker 28s linear infinite;
+  }
+
+  .ticker-inner span { margin-right: 60px; }
+
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    padding: 22px 32px 16px;
+    border-bottom: 2px solid var(--ink);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 200;
+  }
+
+  .site-title {
+    font-size: clamp(2rem, 5vw, 3.8rem);
+    font-weight: normal;
+    letter-spacing: -2px;
+    line-height: 0.95;
+  }
+
+  .site-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    font-style: italic;
+    margin-top: 4px;
+  }
+
+  .header-right {
+    text-align: right;
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-style: italic;
+    line-height: 1.7;
+  }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    border-bottom: 1px solid var(--rule);
+    padding: 10px 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    position: sticky;
+    top: 88px;
+    background: var(--bg);
+    z-index: 199;
+  }
+
+  .fl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); font-style: italic; margin-right: 2px; }
+
+  .sep { width: 1px; height: 16px; background: var(--rule); margin: 0 6px; flex-shrink: 0; }
+
+  .chip {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    cursor: pointer;
+    color: var(--ink);
+    transition: background .12s, color .12s, transform .1s;
+    outline: none;
+    letter-spacing: 0.02em;
+  }
+
+  .chip:hover { background: var(--ink); color: #fff; transform: translateY(-1px); }
+  .chip.active { background: var(--ink); color: #fff; }
+  .chip.htag { border-color: var(--red); color: var(--red); }
+  .chip.htag:hover, .chip.htag.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* ── RESULT BAR ── */
+  .result-bar {
+    padding: 8px 32px 0;
+    font-size: 0.65rem;
+    color: var(--muted);
+    font-style: italic;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── MASONRY ── */
+  .masonry-wrap { padding: 20px 32px 60px; }
+
+  .masonry {
+    columns: 4;
+    column-gap: 0;
+  }
+
+  @media (max-width: 1100px) { .masonry { columns: 3; } }
+  @media (max-width: 760px)  { .masonry { columns: 2; } }
+  @media (max-width: 480px)  { .masonry { columns: 1; } }
+
+  /* ── CARD ── */
+  .card {
+    break-inside: avoid;
+    border: 1px solid var(--rule);
+    margin: 0 -1px -1px 0;
+    background: #fff;
+    cursor: pointer;
+    transition: background .15s;
+    position: relative;
+    display: block;
+  }
+
+  .card:hover { background: #fafafa; }
+  .card:hover .card-img { filter: brightness(0.92); }
+
+  /* tag line accent */
+  .card-accent {
+    height: 3px;
+    width: 100%;
+  }
+
+  .card[data-tag="work"]   .card-accent { background: #2a5caa; }
+  .card[data-tag="food"]   .card-accent { background: var(--red); }
+  .card[data-tag="bike"]   .card-accent { background: #2e8b57; }
+  .card[data-tag="hike"]   .card-accent { background: #9a7020; }
+  .card[data-tag="climb"]  .card-accent { background: #7b2d8b; }
+  .card[data-tag="film"]   .card-accent { background: var(--ink); }
+  .card[data-tag="book"]   .card-accent { background: #b86820; }
+  .card[data-tag="travel"] .card-accent { background: #1a6b8a; }
+  .card[data-tag="run"]    .card-accent { background: var(--red); }
+
+  .card-img {
+    width: 100%;
+    display: block;
+    object-fit: cover;
+    transition: filter .2s;
+  }
+
+  /* variable image heights for rhythm */
+  .card:nth-child(3n+1) .card-img { max-height: 260px; }
+  .card:nth-child(3n+2) .card-img { max-height: 340px; }
+  .card:nth-child(3n)   .card-img { max-height: 200px; }
+
+  .card-no-img {
+    width: 100%;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f5f5;
+    font-size: 2rem;
+    color: #ccc;
+  }
+
+  .img-badge {
+    position: absolute;
+    top: 6px; right: 6px;
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    font-size: 0.58rem;
+    padding: 1px 6px;
+    letter-spacing: 0.06em;
+    pointer-events: none;
+    margin-top: 3px;
+  }
+
+  .card-body {
+    padding: 12px 14px 14px;
+  }
+
+  /* pill tags row */
+  .card-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .pill {
+    font-size: 0.58rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 1px 7px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .pill.red { border-color: var(--red); color: var(--red); }
+
+  .card-num {
+    font-size: 0.62rem;
+    color: var(--muted);
+    font-weight: bold;
+    margin-bottom: 3px;
+  }
+
+  .card-title {
+    font-size: 1.08rem;
+    font-weight: normal;
+    line-height: 1.22;
+    margin-bottom: 5px;
+  }
+
+  .card-title em { font-style: italic; }
+
+  .card-author {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .card-snippet {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: #444;
+    font-style: italic;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-stat {
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin: 5px 0;
+  }
+
+  .card-rating {
+    color: var(--red);
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    margin: 4px 0;
+  }
+
+  /* filter anim */
+  .card.hiding {
+    animation: fhide .2s ease forwards;
+    pointer-events: none;
+  }
+
+  .card.showing {
+    animation: fshow .3s cubic-bezier(.34,1.4,.64,1) forwards;
+  }
+
+  .card.out { display: none; }
+
+  @keyframes fhide {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(.93); }
+  }
+
+  @keyframes fshow {
+    from { opacity: 0; transform: scale(.93); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .empty {
+    display: none;
+    padding: 80px 20px;
+    text-align: center;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 1rem;
+    break-inside: avoid;
+  }
+
+  /* ══ MODAL ══ */
+  .backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.85);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: bdin .18s ease;
+  }
+
+  .backdrop.open { display: flex; }
+
+  @keyframes bdin { from{opacity:0} to{opacity:1} }
+
+  .modal {
+    background: #fff;
+    width: 100%;
+    max-width: 880px;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    animation: mslide .26s cubic-bezier(.34,1.2,.64,1);
+    position: relative;
+  }
+
+  @keyframes mslide {
+    from { opacity:0; transform: translateY(20px) scale(.97); }
+    to   { opacity:1; transform: translateY(0) scale(1); }
+  }
+
+  @media (max-width: 600px) { .modal { grid-template-columns: 1fr; } }
+
+  /* carousel */
+  .m-carousel {
+    background: #111;
+    position: relative;
+    min-height: 380px;
+    overflow: hidden;
+  }
+
+  .c-track {
+    display: flex;
+    height: 100%;
+    transition: transform .35s cubic-bezier(.4,0,.2,1);
+  }
+
+  .c-slide { flex: 0 0 100%; }
+  .c-slide img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 380px; }
+  .c-slide .c-noimg {
+    width: 100%; min-height: 380px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem; color: #333; background: #111;
+  }
+
+  .c-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    color: #fff; width: 34px; height: 34px; cursor: pointer;
+    font-size: .95rem; display: flex; align-items: center; justify-content: center;
+    transition: background .15s; z-index: 5; backdrop-filter: blur(4px);
+  }
+
+  .c-btn:hover { background: rgba(255,255,255,.28); }
+  .c-btn.prev { left: 10px; }
+  .c-btn.next { right: 10px; }
+  .c-btn:disabled { opacity: .2; cursor: default; }
+
+  .c-dots {
+    position: absolute; bottom: 10px; left: 0; right: 0;
+    display: flex; justify-content: center; gap: 5px; z-index: 5;
+  }
+
+  .c-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,255,255,.35); cursor: pointer;
+    transition: background .18s, transform .18s;
+  }
+
+  .c-dot.active { background: #fff; transform: scale(1.3); }
+
+  /* modal detail */
+  .m-detail {
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .m-close {
+    position: absolute; top: 12px; right: 14px;
+    background: none; border: none; font-size: 1.4rem;
+    cursor: pointer; color: var(--muted); line-height: 1;
+    transition: color .12s;
+  }
+
+  .m-close:hover { color: var(--ink); }
+
+  .m-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+
+  .m-date { font-size: 0.65rem; color: var(--muted); font-style: italic; margin-bottom: 8px; letter-spacing: .04em; }
+
+  .m-title { font-size: 1.6rem; font-weight: normal; line-height: 1.18; margin-bottom: 8px; }
+  .m-title em { font-style: italic; }
+
+  .m-stat { font-size: 0.7rem; color: var(--muted); letter-spacing: .04em; margin-bottom: 10px; }
+  .m-rating { font-size: .95rem; color: var(--red); letter-spacing: 2px; margin-bottom: 12px; }
+
+  .m-body { font-size: .9rem; line-height: 1.65; color: #444; font-style: italic; flex: 1; margin-bottom: 18px; }
+
+  .m-tags { display: flex; flex-wrap: wrap; gap: 4px; border-top: 1px solid var(--rule); padding-top: 12px; margin-top: auto; }
+
+  .mtag { font-size: .6rem; text-transform: uppercase; letter-spacing: .08em; padding: 2px 7px; background: var(--ink); color: #fff; cursor: pointer; transition: background .12s; }
+  .mtag:hover { background: var(--red); }
+  .mhtag { font-size: .6rem; letter-spacing: .04em; padding: 2px 7px; color: var(--red); border: 1px solid var(--red); cursor: pointer; transition: background .12s, color .12s; }
+  .mhtag:hover { background: var(--red); color: #fff; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #fff; }
+  ::-webkit-scrollbar-thumb { background: #ddd; }
+
+  @media (max-width: 560px) {
+    header, .filter-bar, .masonry-wrap, .result-bar { padding-left: 14px; padding-right: 14px; }
+    .filter-bar { top: 76px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ticker -->
+<div class="ticker">
+  <div class="ticker-inner">
+    <span>LIFE.LOG</span>
+    <span>●</span>
+    <span>WORK</span>
+    <span>●</span>
+    <span>FOOD</span>
+    <span>●</span>
+    <span>BIKE</span>
+    <span>●</span>
+    <span>HIKE</span>
+    <span>●</span>
+    <span>CLIMB</span>
+    <span>●</span>
+    <span>FILM</span>
+    <span>●</span>
+    <span>BOOK</span>
+    <span>●</span>
+    <span>TRAVEL</span>
+    <span>●</span>
+    <span>RUN</span>
+    <span>●</span>
+    <span>LIFE.LOG</span>
+    <span>●</span>
+    <span>WORK</span>
+    <span>●</span>
+    <span>FOOD</span>
+    <span>●</span>
+    <span>BIKE</span>
+    <span>●</span>
+    <span>HIKE</span>
+    <span>●</span>
+    <span>CLIMB</span>
+    <span>●</span>
+    <span>FILM</span>
+    <span>●</span>
+    <span>BOOK</span>
+    <span>●</span>
+    <span>TRAVEL</span>
+    <span>●</span>
+    <span>RUN</span>
+    <span>●</span>
+  </div>
+</div>
+
+<header>
+  <div>
+    <div class="site-title">life.log</div>
+    <div class="site-sub">— a personal repository</div>
+  </div>
+  <div class="header-right">
+    chronological<br>
+    <span id="total">0</span> entries
+  </div>
+</header>
+
+<div class="filter-bar">
+  <span class="fl">tag</span>
+  <button class="chip active" data-f="all"    data-t="tag">all</button>
+  <button class="chip" data-f="work"   data-t="tag">work</button>
+  <button class="chip" data-f="food"   data-t="tag">food</button>
+  <button class="chip" data-f="bike"   data-t="tag">bike</button>
+  <button class="chip" data-f="hike"   data-t="tag">hike</button>
+  <button class="chip" data-f="climb"  data-t="tag">climb</button>
+  <button class="chip" data-f="run"    data-t="tag">run</button>
+  <button class="chip" data-f="film"   data-t="tag">film</button>
+  <button class="chip" data-f="book"   data-t="tag">book</button>
+  <button class="chip" data-f="travel" data-t="tag">travel</button>
+  <div class="sep"></div>
+  <span class="fl">#</span>
+  <button class="chip htag" data-f="weekend" data-t="htag">#weekend</button>
+  <button class="chip htag" data-f="fun"      data-t="htag">#fun</button>
+  <button class="chip htag" data-f="solo"     data-t="htag">#solo</button>
+  <button class="chip htag" data-f="friends"  data-t="htag">#friends</button>
+  <button class="chip htag" data-f="hard"     data-t="htag">#hard</button>
+  <button class="chip htag" data-f="new"      data-t="htag">#new</button>
+  <button class="chip htag" data-f="fave"     data-t="htag">#fave</button>
+</div>
+
+<div class="result-bar"><span id="shown">—</span></div>
+
+<div class="masonry-wrap">
+<div class="masonry" id="masonry">
+
+  <!-- ═══════════════════════════════════
+    HOW TO ADD AN ENTRY:
+    Copy one <div class="card"> block.
+    data-tag     : work / food / bike / hike / climb / run / film / book / travel
+    data-htags   : space-separated (e.g. "solo hard")
+    data-imgs    : comma-separated image URLs
+    data-title   : title text
+    data-date    : date string
+    data-body    : your note
+    data-stat    : optional stats (distance, time, etc.)
+    data-rating  : optional ★★★★☆
+  ═══════════════════════════════════ -->
+
+  <div class="card" data-tag="work" data-htags="hard new"
+    data-title="Sensing Otherwise — proposal draft"
+    data-date="Apr 10, 2025"
+    data-body="Finished the first full draft. Arguing for ambient translation of environmental data into spatial qualities instead of dashboards. Locating responsibility in the infrastructure, not the occupant."
+    data-imgs="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="food" data-htags="friends weekend fave"
+    data-title="Cosecha, Oakland"
+    data-date="Apr 7, 2025"
+    data-body="Oaxacan mole negro that actually tasted like someone's grandmother made it. Rare to find this level of care."
+    data-rating="★★★★★"
+    data-imgs="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&q=80,https://images.unsplash.com/photo-1567337710282-00832b415979?w=800&q=80,https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="bike" data-htags="solo fun"
+    data-title="Marin Headlands loop"
+    data-date="Apr 5, 2025"
+    data-stat="↑ 1,840 ft · 34 mi · 2h 51m"
+    data-body="Fog burned off right at the summit. Worth every switchback."
+    data-imgs="https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=800&q=80,https://images.unsplash.com/photo-1541625602330-2277a4c46182?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="film" data-htags="weekend fave"
+    data-title="Jeanne Dielman, 23 quai du Commerce"
+    data-date="Apr 3, 2025"
+    data-body="Three hours of domestic ritual as slow catastrophe. Unmissable. Unsettling. Cannot stop thinking about it."
+    data-rating="★★★★★"
+    data-imgs="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="climb" data-htags="hard friends new"
+    data-title="Castle Rock — first outdoor lead"
+    data-date="Mar 30, 2025"
+    data-body="Terrifying. Exhilarating. Scraped both knees on a 5.9 crack. Will go back immediately."
+    data-imgs="https://images.unsplash.com/photo-1522163182402-834f871fd851?w=800&q=80,https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="hike" data-htags="solo weekend fun"
+    data-title="Mount Tamalpais, East Peak"
+    data-date="Mar 22, 2025"
+    data-stat="↑ 1,200 ft · 8.4 mi · 3h 10m"
+    data-body="Full 360° view. Pacific to the west, Bay to the east, everything quiet."
+    data-imgs="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80,https://images.unsplash.com/photo-1551632811-561732d1e306?w=800&q=80,https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="book" data-htags="hard new fave"
+    data-title="Staying with the Trouble — Donna Haraway"
+    data-date="Mar 15, 2025"
+    data-body="Tentacular thinking. Making kin not babies. Sympoiesis over autopoiesis. Dense and worth every page."
+    data-rating="★★★★☆"
+    data-imgs="https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="travel" data-htags="fun friends fave"
+    data-title="Mexico City — 5 days"
+    data-date="Mar 8, 2025"
+    data-body="Mercado de Medellín every morning. Tlayudas in Colonia Roma. Museo Tamayo. This city never stops."
+    data-imgs="https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?w=800&q=80,https://images.unsplash.com/photo-1534430480872-3498386e7856?w=800&q=80,https://images.unsplash.com/photo-1543873570-58a6b76dd3cc?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="run" data-htags="solo hard"
+    data-title="Lands End trail run"
+    data-date="Mar 3, 2025"
+    data-stat="6.2 mi · 52:14 · 8:25/mi"
+    data-body="Ran right at sunset. Golden Gate half-obscured by fog. The ocean kind of roars here."
+    data-imgs="https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="work" data-htags="hard new"
+    data-title="SCOUT — multi-modal interaction proposal"
+    data-date="Mar 1, 2025"
+    data-body="Three-register haptic framework: haptic, habitual, higher. Drawing on Grosz and Deleuze as scaffolding. Starting to cohere."
+    data-imgs="https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="food" data-htags="solo new"
+    data-title="Besharam, San Francisco"
+    data-date="Feb 22, 2025"
+    data-body="Goat shoulder with chutney on a Tuesday. Sat at the bar alone and it was perfect."
+    data-rating="★★★★☆"
+    data-imgs="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80,https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="bike" data-htags="hard solo"
+    data-title="Mount Diablo summit"
+    data-date="Feb 16, 2025"
+    data-stat="↑ 3,600 ft · 38 mi · 3h 44m"
+    data-body="Legs gave out at mile 30. Made it anyway. Ate an entire pizza after."
+    data-imgs="https://images.unsplash.com/photo-1571068316344-75bc76f77890?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="film" data-htags="solo fave"
+    data-title="Sans Soleil — Chris Marker"
+    data-date="Feb 9, 2025"
+    data-body="A film essay about memory, Japan, and time. Watched it twice in one sitting by accident."
+    data-rating="★★★★★"
+    data-imgs="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&q=80">
+  </div>
+
+  <div class="card" data-tag="climb" data-htags="hard friends"
+    data-title="Planet Granite — projecting 5.11a"
+    data-date="Feb 2, 2025"
+    data-body="Three attempts. Got within two moves of the top. The crux is a terrible left-hand sidepull at the fourth bolt. Next week."
+    data-imgs="https://images.unsplash.com/photo-1504025468847-0e438279542c?w=800&q=80,https://images.unsplash.com/photo-1540390769625-2fc3f8b1d50c?w=800&q=80">
+  </div>
+
+  <div class="empty" id="empty">no entries match this filter.</div>
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="backdrop" id="backdrop">
+  <div class="modal" id="modal">
+    <div class="m-carousel" id="mCarousel">
+      <div class="c-track" id="cTrack"></div>
+      <button class="c-btn prev" id="cPrev">&#8592;</button>
+      <button class="c-btn next" id="cNext">&#8594;</button>
+      <div class="c-dots" id="cDots"></div>
+    </div>
+    <div class="m-detail">
+      <button class="m-close" id="mClose">&#215;</button>
+      <div class="m-pills" id="mPills"></div>
+      <div class="m-date"  id="mDate"></div>
+      <div class="m-title" id="mTitle"></div>
+      <div class="m-stat"  id="mStat"></div>
+      <div class="m-rating" id="mRating"></div>
+      <div class="m-body"  id="mBody"></div>
+      <div class="m-tags"  id="mTagsEl"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const tagEmoji = { work:'💻', food:'🍽', bike:'🚴', hike:'🥾', climb:'🧗', run:'🏃', film:'🎬', book:'📖', travel:'✈️' };
+let cardIndex = 0;
+
+// ── BUILD CARDS ──
+const masonry = document.getElementById('masonry');
+const allCards = [...document.querySelectorAll('.card')];
+
+allCards.forEach((card, i) => {
+  const imgs = (card.dataset.imgs||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const tag  = card.dataset.tag;
+  card.dataset.idx = i;
+
+  // accent strip
+  const acc = document.createElement('div');
+  acc.className = 'card-accent';
+  card.appendChild(acc);
+
+  // image
+  if (imgs.length) {
+    const img = document.createElement('img');
+    img.className = 'card-img';
+    img.src = imgs[0];
+    img.alt = card.dataset.title || '';
+    img.loading = 'lazy';
+    card.appendChild(img);
+    if (imgs.length > 1) {
+      const badge = document.createElement('div');
+      badge.className = 'img-badge';
+      badge.textContent = imgs.length + ' images';
+      card.appendChild(badge);
+    }
+  } else {
+    const ph = document.createElement('div');
+    ph.className = 'card-no-img';
+    ph.textContent = tagEmoji[tag]||'·';
+    card.appendChild(ph);
+  }
+
+  // body
+  const body = document.createElement('div');
+  body.className = 'card-body';
+
+  // pills row
+  const pills = document.createElement('div');
+  pills.className = 'card-pills';
+  pills.innerHTML = `<span class="pill">${tag}</span>` +
+    (card.dataset.htags||'').split(' ').filter(Boolean).map(h=>`<span class="pill red">#${h}</span>`).join('');
+  body.appendChild(pills);
+
+  body.innerHTML += `
+    <div class="card-num">${String(i+1).padStart(2,'0')}</div>
+    <div class="card-title">${card.dataset.title||''}</div>
+    <div class="card-author">${card.dataset.date||''}</div>
+    ${card.dataset.stat ? `<div class="card-stat">${card.dataset.stat}</div>` : ''}
+    ${card.dataset.rating ? `<div class="card-rating">${card.dataset.rating}</div>` : ''}
+    <div class="card-snippet">${card.dataset.body||''}</div>
+  `;
+  card.appendChild(body);
+});
+
+document.getElementById('total').textContent = allCards.length;
+
+// ── FILTER ──
+const chips = [...document.querySelectorAll('.chip')];
+const emptyEl = document.getElementById('empty');
+const shownEl = document.getElementById('shown');
+let activeTag = 'all', activeHtag = null;
+
+function matches(c) {
+  const tok = c.dataset.tag === activeTag || activeTag === 'all';
+  const hok = !activeHtag || (c.dataset.htags||'').split(' ').includes(activeHtag);
+  return tok && hok;
+}
+
+function runFilter() {
+  let vis = 0;
+  allCards.forEach((c,i) => {
+    const show = matches(c), hidden = c.classList.contains('out');
+    if (show && hidden) {
+      c.classList.remove('out','hiding');
+      c.style.animationDelay = (i*16)+'ms';
+      c.classList.add('showing');
+      c.addEventListener('animationend',()=>{ c.classList.remove('showing'); c.style.animationDelay=''; },{once:true});
+      vis++;
+    } else if (!show && !hidden && !c.classList.contains('hiding')) {
+      c.style.animationDelay = (i*10)+'ms';
+      c.classList.add('hiding');
+      c.addEventListener('animationend',()=>{ c.classList.remove('hiding'); c.classList.add('out'); c.style.animationDelay=''; updateCount(); },{once:true});
+    } else if (show && !hidden) vis++;
+  });
+  emptyEl.style.display = vis===0?'block':'none';
+  shownEl.textContent = vis+' entr'+(vis===1?'y':'ies');
+}
+
+function updateCount() {
+  const v = allCards.filter(c=>!c.classList.contains('out')).length;
+  shownEl.textContent = v+' entr'+(v===1?'y':'ies');
+  emptyEl.style.display = v===0?'block':'none';
+}
+
+chips.forEach(ch => ch.addEventListener('click', () => {
+  const {f,t} = ch.dataset;
+  if (t==='tag') {
+    if (f===activeTag) return;
+    activeTag = f;
+    chips.filter(c=>c.dataset.t==='tag').forEach(c=>c.classList.remove('active'));
+    ch.classList.add('active');
+  } else {
+    activeHtag = f===activeHtag ? null : f;
+    chips.filter(c=>c.dataset.t==='htag').forEach(c=>c.classList.remove('active'));
+    if (activeHtag) ch.classList.add('active');
+  }
+  runFilter();
+}));
+
+// ── MODAL ──
+const backdrop = document.getElementById('backdrop');
+const cTrack   = document.getElementById('cTrack');
+const cDots    = document.getElementById('cDots');
+const cPrev    = document.getElementById('cPrev');
+const cNext    = document.getElementById('cNext');
+let si=0, sc=0;
+
+function openModal(card) {
+  const imgs = (card.dataset.imgs||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const tag  = card.dataset.tag;
+  si=0; sc = imgs.length||1;
+
+  cTrack.innerHTML=''; cDots.innerHTML='';
+  if (imgs.length) {
+    imgs.forEach(src=>{
+      const sl=document.createElement('div'); sl.className='c-slide';
+      const im=document.createElement('img'); im.src=src; im.alt='';
+      sl.appendChild(im); cTrack.appendChild(sl);
+    });
+  } else {
+    const sl=document.createElement('div'); sl.className='c-slide';
+    sl.innerHTML=`<div class="c-noimg">${tagEmoji[tag]||'·'}</div>`;
+    cTrack.appendChild(sl);
+  }
+
+  for(let i=0;i<sc;i++){
+    const d=document.createElement('div'); d.className='c-dot'+(i===0?' active':'');
+    d.addEventListener('click',()=>goTo(i)); cDots.appendChild(d);
+  }
+  cPrev.style.display=cNext.style.display=sc>1?'flex':'none';
+  updateCarousel();
+
+  // detail
+  const pills = document.getElementById('mPills');
+  pills.innerHTML = `<span class="pill">${tag}</span>` +
+    (card.dataset.htags||'').split(' ').filter(Boolean).map(h=>`<span class="pill red">#${h}</span>`).join('');
+
+  document.getElementById('mDate').textContent = card.dataset.date||'';
+  document.getElementById('mTitle').innerHTML  = card.dataset.title||'';
+  const st=document.getElementById('mStat'); st.textContent=card.dataset.stat||''; st.style.display=card.dataset.stat?'block':'none';
+  const rt=document.getElementById('mRating'); rt.textContent=card.dataset.rating||''; rt.style.display=card.dataset.rating?'block':'none';
+  document.getElementById('mBody').textContent = card.dataset.body||'';
+  document.getElementById('mTagsEl').innerHTML =
+    `<span class="mtag">${tag}</span>` +
+    (card.dataset.htags||'').split(' ').filter(Boolean).map(h=>`<span class="mhtag">#${h}</span>`).join('');
+
+  backdrop.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(){ backdrop.classList.remove('open'); document.body.style.overflow=''; }
+
+function goTo(i){ si=Math.max(0,Math.min(i,sc-1)); updateCarousel(); }
+
+function updateCarousel(){
+  cTrack.style.transform=`translateX(-${si*100}%)`;
+  [...cDots.children].forEach((d,i)=>d.classList.toggle('active',i===si));
+  cPrev.disabled=si===0; cNext.disabled=si===sc-1;
+}
+
+cPrev.addEventListener('click',e=>{e.stopPropagation();goTo(si-1);});
+cNext.addEventListener('click',e=>{e.stopPropagation();goTo(si+1);});
+document.getElementById('mClose').addEventListener('click',closeModal);
+backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeModal();});
+document.addEventListener('keydown',e=>{
+  if(!backdrop.classList.contains('open')) return;
+  if(e.key==='Escape') closeModal();
+  if(e.key==='ArrowLeft') goTo(si-1);
+  if(e.key==='ArrowRight') goTo(si+1);
+});
+
+allCards.forEach(card=>{
+  card.addEventListener('click', ()=>openModal(card));
+});
+
+updateCount();
+</script>
+</body>
+</html>
